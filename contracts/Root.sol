@@ -13,13 +13,13 @@ contract Root is Ownable {
     using Buffer for Buffer.buffer;
 
     bytes32 public constant ROOT_NODE = bytes32(0);
-    bytes32 public constant ETH_NODE = keccak256("eth");
+    bytes32 public constant TRUST_NODE = keccak256("trust");
 
     uint16 constant public CLASS_INET = 1;
     uint16 constant public TYPE_TXT = 16;
     uint16 constant public TYPE_SOA = 6;
 
-    ENS public ens;
+    ENS public tns;
     DNSSEC public oracle;
 
     address public registrar;
@@ -27,8 +27,8 @@ contract Root is Ownable {
     event TLDRegistered(bytes32 indexed node, address indexed registrar);
     event RegistrarChanged(address indexed registrar);
 
-    constructor(ENS _ens, DNSSEC _oracle, address _registrar) public {
-        ens = _ens;
+    constructor(ENS _tns, DNSSEC _oracle, address _registrar) public {
+        tns = _tns;
         oracle = _oracle;
         registrar = _registrar;
     }
@@ -38,7 +38,7 @@ contract Root is Ownable {
     }
 
     function setSubnodeOwner(bytes32 label, address owner) external onlyOwner {
-        ens.setSubnodeOwner(ROOT_NODE, label, owner);
+        tns.setSubnodeOwner(ROOT_NODE, label, owner);
     }
 
     function setRegistrar(address _registrar) external onlyOwner {
@@ -51,23 +51,23 @@ contract Root is Ownable {
         bytes32 label = getLabel(name);
 
         address addr = getAddress(name, proof);
-        require(ens.owner(keccak256(ROOT_NODE, label)) != addr);
-        require(label != ETH_NODE);
+        require(tns.owner(keccak256(ROOT_NODE, label)) != addr);
+        require(label != TRUST_NODE);
 
-        ens.setSubnodeOwner(ROOT_NODE, label, addr);
+        tns.setSubnodeOwner(ROOT_NODE, label, addr);
         emit TLDRegistered(keccak256(ROOT_NODE, label), addr);
     }
 
     function setResolver(bytes32 node, address resolver) public onlyOwner {
-        ens.setResolver(node, resolver);
+        tns.setResolver(node, resolver);
     }
 
     function setOwner(bytes32 node, address owner) public onlyOwner {
-        ens.setOwner(node, owner);
+        tns.setOwner(node, owner);
     }
 
     function setTTL(bytes32 node, uint64 ttl) public onlyOwner {
-        ens.setTTL(node, ttl);
+        tns.setTTL(node, ttl);
     }
 
     function getLabel(bytes memory name) internal view returns (bytes32) {
@@ -101,7 +101,7 @@ contract Root is Ownable {
     function getSOAHash(bytes name) internal view returns (bytes20) {
         Buffer.buffer memory buf;
         buf.init(name.length + 5);
-        buf.append("\x04_ens");
+        buf.append("\x04_tns");
         buf.append(name);
 
         bytes20 hash;
